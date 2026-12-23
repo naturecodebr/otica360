@@ -58,6 +58,7 @@ export default function CustomerDetail() {
             </div>
           </div>
           <div className="flex gap-2">
+            <button onClick={() => navigate(`/receitas?cliente=${customer.id}`)} className="px-3 py-2 text-sm text-blue-700 rounded-lg border border-blue-200 hover:bg-blue-50">Receitas</button>
             <button onClick={() => navigate(`/clientes`)} className="p-2 text-gray-400 hover:text-blue-600 rounded-lg border border-gray-200"><Edit2 className="w-4 h-4" /></button>
           </div>
         </div>

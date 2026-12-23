@@ -13,6 +13,10 @@ import FollowUps from './pages/FollowUps';
 import Messages from './pages/Messages';
 import Marketing from './pages/Marketing';
 import Reports from './pages/Reports';
+import Prescriptions from './pages/Prescriptions';
+import ServiceOrders from './pages/ServiceOrders';
+import Crediario from './pages/Crediario';
+import Caixa from './pages/Caixa';
 import LoginPage from './pages/Login';
 import ForgotPasswordPage from './pages/ForgotPassword';
 import ResetPasswordPage from './pages/ResetPassword';
@@ -43,6 +47,10 @@ function ProtectedRoutes() {
         <Route path="/mensagens" element={<Messages />} />
         <Route path="/marketing" element={<Marketing />} />
         <Route path="/relatorios" element={<Reports />} />
+        <Route path="/receitas" element={<Prescriptions />} />
+        <Route path="/os" element={<ServiceOrders />} />
+        <Route path="/crediario" element={<Crediario />} />
+        <Route path="/caixa" element={<Caixa />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

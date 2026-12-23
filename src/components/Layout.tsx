@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Users, Package, ShoppingCart, Target, CalendarCheck, MessageCircle, BarChart3, Megaphone, Menu, X, Eye, LogOut } from 'lucide-react';
+import { LayoutDashboard, Users, Package, ShoppingCart, Target, CalendarCheck, MessageCircle, BarChart3, Megaphone, Menu, X, Eye, LogOut, FileText, Wrench, CreditCard, Wallet } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { UserProfile } from '../types';
 
@@ -25,6 +25,15 @@ const navGroups: NavGroup[] = [
       { to: '/vendas', icon: ShoppingCart, label: 'Vendas' },
       { to: '/leads', icon: Target, label: 'Leads & Orçamentos' },
       { to: '/produtos', icon: Package, label: 'Produtos' },
+    ],
+  },
+  {
+    title: 'Ótica',
+    items: [
+      { to: '/os', icon: Wrench, label: 'Ordens de serviço' },
+      { to: '/receitas', icon: FileText, label: 'Receitas' },
+      { to: '/crediario', icon: CreditCard, label: 'Crediário' },
+      { to: '/caixa', icon: Wallet, label: 'Caixa' },
     ],
   },
   {

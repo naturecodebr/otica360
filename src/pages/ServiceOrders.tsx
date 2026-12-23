@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Plus, Wrench, AlertTriangle, FlaskConical } from 'lucide-react';
+import { Plus, Wrench, AlertTriangle, FlaskConical, MessageCircle, Printer } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useOptical } from '../services/optical/useOptical';
@@ -13,6 +13,7 @@ import {
   DemoNotice, EmptyState, Field, Modal, inputClass, money, primaryButton, secondaryButton, smallButton,
 } from '../components/optical/ui';
 import { PrescriptionGrid } from './Prescriptions';
+import { canNotify, labSlipHtml, readyMessage, whatsAppUrl } from '../utils/serviceOrderNotice';
 
 type Filter = 'active' | 'late' | 'lab' | 'ready' | 'closed' | 'all';
 
@@ -136,6 +137,23 @@ export default function ServiceOrders() {
   ];
 
   const detailPrescription = detail?.prescriptionId ? data.prescriptions.find(p => p.id === detail.prescriptionId) : undefined;
+  const detailCustomer = detail ? state.customers.find(c => c.id === detail.customerId) : undefined;
+  const storeName = state.organization?.name || 'ótica';
+  const noticeUrl = detail && detailCustomer && canNotify(detailCustomer.communicationStatus)
+    ? whatsAppUrl(detailCustomer.phone, readyMessage(detail.customerName, detail.number, storeName))
+    : null;
+  const noticeBlocked = detail?.status === 'ready' && !noticeUrl
+    ? (detailCustomer && !canNotify(detailCustomer.communicationStatus)
+      ? 'O cliente não autorizou mensagens.'
+      : 'Telefone do cliente inválido para WhatsApp.')
+    : null;
+
+  const printLabSlip = (o: ServiceOrder) => {
+    const html = labSlipHtml({ storeName, order: o, labName: labName(o.labId), prescription: detailPrescription ?? null });
+    const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+    window.open(url, '_blank', 'noopener');
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  };
 
   return (
     <div className="space-y-4">
@@ -219,6 +237,18 @@ export default function ServiceOrders() {
             </div>
           )}
           {detail.status === 'cancelled' && detail.cancelReason && <p className="text-sm text-red-700">Motivo do cancelamento: {detail.cancelReason}</p>}
+
+          <div className="flex flex-wrap gap-2">
+            <button onClick={() => printLabSlip(detail)} className={`${smallButton} flex items-center gap-1`}>
+              <Printer className="w-3 h-3" /> Via do laboratório (sem valores)
+            </button>
+            {detail.status === 'ready' && noticeUrl && can('edit') && (
+              <a href={noticeUrl} target="_blank" rel="noopener noreferrer" className={`${smallButton} bg-green-50 text-green-700 hover:bg-green-100 flex items-center gap-1`}>
+                <MessageCircle className="w-3 h-3" /> Avisar no WhatsApp que está pronto
+              </a>
+            )}
+            {noticeBlocked && <span className="text-xs text-gray-500">{noticeBlocked}</span>}
+          </div>
 
           {can('edit') && !isFinal(detail.status) && (
             <div className="border-t border-gray-100 pt-3 space-y-2">

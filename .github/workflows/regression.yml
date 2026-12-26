@@ -1,10 +1,13 @@
 name: Regression checks
+# Só manual (Actions > Regression checks > Run workflow) para não gastar
+# minutos do GitHub Actions se o repositório virar privado.
+# Antes de cada PR, rode localmente: npm ci && npm test && npm run typecheck && npm run build
+# Banco (Postgres local): PGURL=postgres://postgres@localhost:5432/postgres supabase/tests/run_local.sh
 on:
-  push:
-    branches: [fix/regression-csv-storage-sales]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
+permissions:
+  contents: read
+
 jobs:
   verify:
     runs-on: ubuntu-latest

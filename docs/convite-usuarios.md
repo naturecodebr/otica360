@@ -48,9 +48,16 @@ O convite por e-mail ("Invite user") não aceita `app_metadata`: use o mesmo
 
 ## Depois de criado
 
-- O `app_metadata` **não altera um perfil que já existe**. Para mudar papel ou
-  status, altere a linha em `profiles` (o app não tem tela para isso).
+- O `app_metadata` **não altera um perfil que já existe**. O app não tem tela para
+  mudar papel ou status. `active` pode ser alterado no SQL Editor; `role` não: o
+  banco só aceita a mudança feita por um `owner` autenticado (API).
 - Para desligar alguém: `UPDATE public.profiles SET active = false WHERE email = '...';`
   O acesso ao banco cai na hora, mesmo com a sessão ainda aberta.
-- O primeiro `owner` de uma ótica é definido direto em `profiles` pelo SQL
-  Editor, como antes.
+- O primeiro `owner` de uma ótica: crie o usuário **sem** `app_metadata` e insira o
+  perfil no SQL Editor (um perfil já criado não pode ser promovido por ali):
+
+```sql
+INSERT INTO public.profiles (id, organization_id, name, email, role)
+SELECT id, '<UUID-DA-OTICA>', 'Nome', email, 'owner'
+  FROM auth.users WHERE email = 'pessoa@exemplo.com';
+```

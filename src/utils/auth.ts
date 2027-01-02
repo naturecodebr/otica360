@@ -201,12 +201,13 @@ export function onAuthChange(callback: (session: Session | null) => void): () =>
   return () => data.subscription.unsubscribe();
 }
 
-export type PermissionAction = 'create' | 'edit' | 'delete' | 'export' | 'admin';
+// 'prescriptions': ver receitas (dado de saúde). Espelha a policy prescriptions_select (009).
+export type PermissionAction = 'create' | 'edit' | 'delete' | 'export' | 'admin' | 'prescriptions';
 
 const PERMISSIONS: Record<UserProfile['role'], PermissionAction[]> = {
-  owner: ['create', 'edit', 'delete', 'export', 'admin'],
-  admin: ['create', 'edit', 'delete', 'export'],
-  operator: ['create', 'edit'],
+  owner: ['create', 'edit', 'delete', 'export', 'admin', 'prescriptions'],
+  admin: ['create', 'edit', 'delete', 'export', 'prescriptions'],
+  operator: ['create', 'edit', 'prescriptions'],
   viewer: [],
 };
 

@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS auth.users (
   role TEXT,
   email TEXT,
   raw_user_meta_data JSONB DEFAULT '{}'::jsonb,
+  raw_app_meta_data JSONB DEFAULT '{}'::jsonb,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 

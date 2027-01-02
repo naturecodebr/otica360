@@ -137,6 +137,8 @@ export default function ServiceOrders() {
   ];
 
   const detailPrescription = detail?.prescriptionId ? data.prescriptions.find(p => p.id === detail.prescriptionId) : undefined;
+  // Sem permissão a receita não vem do servidor; a via sairia como "sem receita".
+  const restrictedPrescription = !!detail?.prescriptionId && !can('prescriptions');
   const detailCustomer = detail ? state.customers.find(c => c.id === detail.customerId) : undefined;
   const storeName = state.organization?.name || 'ótica';
   const noticeUrl = detail && detailCustomer && canNotify(detailCustomer.communicationStatus)
@@ -236,12 +238,15 @@ export default function ServiceOrders() {
               <PrescriptionGrid p={detailPrescription} />
             </div>
           )}
+          {restrictedPrescription && <p className="text-xs text-gray-500">Receita restrita para o seu perfil.</p>}
           {detail.status === 'cancelled' && detail.cancelReason && <p className="text-sm text-red-700">Motivo do cancelamento: {detail.cancelReason}</p>}
 
           <div className="flex flex-wrap gap-2">
-            <button onClick={() => printLabSlip(detail)} className={`${smallButton} flex items-center gap-1`}>
-              <Printer className="w-3 h-3" /> Via do laboratório (sem valores)
-            </button>
+            {!restrictedPrescription && (
+              <button onClick={() => printLabSlip(detail)} className={`${smallButton} flex items-center gap-1`}>
+                <Printer className="w-3 h-3" /> Via do laboratório (sem valores)
+              </button>
+            )}
             {detail.status === 'ready' && noticeUrl && can('edit') && (
               <a href={noticeUrl} target="_blank" rel="noopener noreferrer" className={`${smallButton} bg-green-50 text-green-700 hover:bg-green-100 flex items-center gap-1`}>
                 <MessageCircle className="w-3 h-3" /> Avisar no WhatsApp que está pronto

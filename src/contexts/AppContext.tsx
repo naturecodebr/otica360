@@ -21,6 +21,7 @@ import {
   CommitResult, WorkspaceData,
 } from '../services/db/workspace';
 import { StockOperationType } from '../utils/stock';
+import LegacyImportDialog from '../components/LegacyImportDialog';
 
 export type DataStatus = 'demo' | 'loading' | 'ready' | 'error';
 
@@ -119,6 +120,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [dataStatus, setDataStatus] = useState<DataStatus>(isServer ? 'loading' : 'demo');
   const loadedOrgRef = useRef<string | null>(null);
   const loadSeqRef = useRef(0);
+  // Acervo local aguardando confirmação explícita antes de subir ao servidor.
+  const [pendingImport, setPendingImport] = useState<{ orgId: string; orgName: string; legacy: AppState } | null>(null);
+  const [importing, setImporting] = useState(false);
+  const [importError, setImportError] = useState('');
+  const importingRef = useRef(false);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -158,6 +164,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const seq = ++loadSeqRef.current;
     const orgId = user.organizationId;
     setDataStatus('loading');
+    setPendingImport(null);
+    setImportError('');
     const res = await loadWorkspace(orgId);
     if (seq !== loadSeqRef.current) return;
     if (!res.ok || !res.data) {
@@ -165,7 +173,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       showToast('Não foi possível carregar os dados da organização. Nenhuma alteração será gravada.');
       return;
     }
-    let data = res.data;
+    const data = res.data;
 
     // Migração progressiva: org vazia no servidor + acervo local + usuário administrador.
     const legacy = loadState();
@@ -181,20 +189,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       !migrated.includes(orgId) &&
       (user?.role === 'owner' || user?.role === 'admin')
     ) {
-      const up = await uploadLegacyWorkspace(legacy, orgId);
-      if (seq !== loadSeqRef.current) return;
-      if (!up.ok) {
-        setDataStatus('error');
-        showToast('Falha ao migrar os dados locais; nada foi apagado.');
-        return;
-      }
-      try {
-        localStorage.setItem(MIGRATION_KEY, JSON.stringify([...migrated, orgId]));
-      } catch { /* marker é melhor esforço */ }
-      const reload = await loadWorkspace(orgId);
-      if (seq !== loadSeqRef.current) return;
-      if (reload.ok && reload.data) data = reload.data;
-      showToast(`${up.data} registro(s) local(is) migrado(s) para o servidor.`);
+      // Nada é enviado aqui: só depois de confirmImport.
+      setPendingImport({ orgId, orgName: data.organizationName, legacy });
     }
 
     publishState(workspaceToState(data, orgId, data.organizationName, user));
@@ -205,6 +201,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!isServer) {
       loadedOrgRef.current = null;
+      loadSeqRef.current++;
+      setPendingImport(null);
       setDataStatus('demo');
       return;
     }
@@ -212,6 +210,48 @@ export function AppProvider({ children }: { children: ReactNode }) {
       void runLoad();
     }
   }, [isServer, user, runLoad]);
+
+  const reloadAfterImport = useCallback(async (orgId: string, seq: number) => {
+    const res = await loadWorkspace(orgId);
+    if (!user || seq !== loadSeqRef.current || !res.ok || !res.data) return;
+    publishState(workspaceToState(res.data, orgId, res.data.organizationName, user));
+  }, [user, publishState]);
+
+  const confirmImport = useCallback(async () => {
+    // A ref barra o segundo clique antes de o botão ser desabilitado no render.
+    if (!pendingImport || importingRef.current || pendingImport.orgId !== user?.organizationId) return;
+    importingRef.current = true;
+    setImporting(true);
+    setImportError('');
+    const { orgId, legacy } = pendingImport;
+    const seq = loadSeqRef.current;
+    try {
+      const up = await uploadLegacyWorkspace(legacy, orgId);
+      if (seq !== loadSeqRef.current) return;
+      if (!up.ok) {
+        setImportError('Falha ao importar os dados locais; nada foi apagado neste navegador.');
+        return;
+      }
+      try {
+        const migrated: string[] = JSON.parse(localStorage.getItem(MIGRATION_KEY) || '[]');
+        localStorage.setItem(MIGRATION_KEY, JSON.stringify([...migrated, orgId]));
+      } catch { /* marker é melhor esforço */ }
+      await reloadAfterImport(orgId, seq);
+      setPendingImport(null);
+      showToast(`${up.data} registro(s) local(is) migrado(s) para o servidor.`);
+    } finally {
+      importingRef.current = false;
+      setImporting(false);
+    }
+  }, [pendingImport, user, reloadAfterImport, showToast]);
+
+  const dismissImport = useCallback(() => {
+    if (!pendingImport || importingRef.current) return;
+    setPendingImport(null);
+    // Depois de uma falha, parte dos lotes pode ter sido gravada.
+    if (importError) void reloadAfterImport(pendingImport.orgId, loadSeqRef.current);
+    setImportError('');
+  }, [pendingImport, importError, reloadAfterImport]);
 
   // Atualiza o usuário exibido sem recarregar o workspace.
   useEffect(() => {
@@ -550,7 +590,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
     );
   }
 
-  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
+  return (
+    <AppContext.Provider value={value}>
+      {children}
+      {isServer && pendingImport && pendingImport.orgId === user?.organizationId && (
+        <LegacyImportDialog
+          legacy={pendingImport.legacy}
+          orgName={pendingImport.orgName}
+          importing={importing}
+          error={importError}
+          onConfirm={() => { void confirmImport(); }}
+          onDismiss={dismissImport}
+        />
+      )}
+    </AppContext.Provider>
+  );
 }
 
 // ---------- reducer do modo demonstração (localStorage) ----------

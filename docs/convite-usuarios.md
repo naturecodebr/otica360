@@ -53,6 +53,9 @@ O convite por e-mail ("Invite user") não aceita `app_metadata`: use o mesmo
   banco só aceita a mudança feita por um `owner` autenticado (API).
 - Para desligar alguém: `UPDATE public.profiles SET active = false WHERE email = '...';`
   O acesso ao banco cai na hora, mesmo com a sessão ainda aberta.
+- A partir da migration 010, só um `owner` ativa ou desativa outro `owner`, e o
+  último `owner` ativo não pode ser desativado, rebaixado nem excluído (inclusive
+  pela exclusão do usuário no painel). Crie o substituto antes.
 - O primeiro `owner` de uma ótica: crie o usuário **sem** `app_metadata` e insira o
   perfil no SQL Editor (um perfil já criado não pode ser promovido por ali):
 

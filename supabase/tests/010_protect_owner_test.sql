@@ -44,7 +44,8 @@ INSERT INTO auth.users (id, aud, role, email) VALUES
   ('a1000000-0000-0000-0000-000000000002', 'authenticated', 'authenticated', 'socio-10@test.local'),
   ('a1000000-0000-0000-0000-000000000003', 'authenticated', 'authenticated', 'admin-10@test.local'),
   ('a1000000-0000-0000-0000-000000000004', 'authenticated', 'authenticated', 'op-10@test.local'),
-  ('a1000000-0000-0000-0000-000000000005', 'authenticated', 'authenticated', 'livre-10@test.local');
+  ('a1000000-0000-0000-0000-000000000005', 'authenticated', 'authenticated', 'livre-10@test.local'),
+  ('a1000000-0000-0000-0000-000000000006', 'authenticated', 'authenticated', 'novo-10@test.local');
 
 INSERT INTO public.profiles (id, organization_id, name, email, role) VALUES
   ('a1000000-0000-0000-0000-000000000001', 'a1111111-1111-1111-1111-111111111111', 'Dona', 'owner-10@test.local', 'owner'),
@@ -68,10 +69,29 @@ SELECT pg_temp.ok(
   (SELECT NOT active FROM public.profiles WHERE id = 'a1000000-0000-0000-0000-000000000004'),
   'admin continua desativando operador');
 
+SELECT pg_temp.expect_error($q$
+  INSERT INTO public.profiles (id, organization_id, name, email, role) VALUES
+    ('a1000000-0000-0000-0000-000000000005', 'a1111111-1111-1111-1111-111111111111', 'X', 'livre-10@test.local', 'owner')
+$q$, 'apenas um owner pode criar', 'admin não cria perfil owner');
+
+INSERT INTO public.profiles (id, organization_id, name, email, role) VALUES
+  ('a1000000-0000-0000-0000-000000000005', 'a1111111-1111-1111-1111-111111111111', 'Novo op', 'livre-10@test.local', 'operator');
+SELECT pg_temp.ok(
+  (SELECT role = 'operator' FROM public.profiles WHERE id = 'a1000000-0000-0000-0000-000000000005'),
+  'admin cria operator normalmente');
+
 SELECT pg_temp.act_as('a1000000-0000-0000-0000-000000000001');
 SELECT pg_temp.expect_error($q$
   UPDATE public.profiles SET active = false WHERE id = 'a1000000-0000-0000-0000-000000000001'
 $q$, 'sem owner ativo', 'único owner não se desativa');
+
+INSERT INTO public.profiles (id, organization_id, name, email, role) VALUES
+  ('a1000000-0000-0000-0000-000000000006', 'a1111111-1111-1111-1111-111111111111', 'Novo dono', 'novo-10@test.local', 'owner');
+SELECT pg_temp.ok(
+  (SELECT role = 'owner' FROM public.profiles WHERE id = 'a1000000-0000-0000-0000-000000000006'),
+  'owner cria outro owner');
+-- volta a um único owner para os casos seguintes
+UPDATE public.profiles SET active = false WHERE id = 'a1000000-0000-0000-0000-000000000006';
 
 RESET ROLE;
 SELECT set_config('request.jwt.claims', '{}', true);

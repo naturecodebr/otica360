@@ -3,7 +3,7 @@
 ## P0 — Quebrado/travado
 
 ## P1 — Falta para lançar (MVP)
-- [MANUAL] Aplicar as migrations 005 a 010 em homologação, em ordem, com backup do dia e os rollbacks à mão; rodar lá `supabase/tests/008_optical_core_test.sql` , `009_security_hardening_test.sql` e `010_protect_owner_test.sql` antes de produção.
+- [MANUAL] Aplicar as migrations 005 a 010 em homologação, em ordem, com backup do dia e os rollbacks à mão; rodar lá `supabase/tests/008_optical_core_test.sql`, `009_security_hardening_test.sql` e `010_protect_owner_test.sql` antes de produção.
 - [MANUAL] No painel do Supabase de produção: confirmar que o cadastro público está desligado e que as URLs de redirect do reset de senha apontam para o domínio real.
 - [MANUAL] Antes do piloto, revisar em produção os perfis existentes: antes da 009 a organização e o papel podiam ser escolhidos por quem se cadastrava.
 - Aguardando homologação (corrigido em código, migration 009): usuário desativado sem acesso pela API; onboarding só por `app_metadata` (ver `docs/convite-usuarios.md`); receita oculta para viewer, com auditoria de escrita.

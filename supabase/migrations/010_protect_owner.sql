@@ -6,6 +6,8 @@
 --  2. A organização nunca fica sem owner ativo (vale também para o
 --     SQL Editor e o service_role).
 --  3. profiles.id é imutável: trocá-lo tiraria o acesso do dono.
+--  4. Só um owner cria perfil com papel owner. O primeiro owner de uma
+--     ótica continua sendo criado pelo SQL Editor ou service_role.
 --
 -- Depende de 002 (is_org_owner) e 009.
 -- Desfazer: supabase/rollback/010_protect_owner_down.sql
@@ -20,6 +22,13 @@ SECURITY DEFINER
 SET search_path = public
 AS $$
 BEGIN
+  IF TG_OP = 'INSERT' THEN
+    IF NEW.role = 'owner' AND auth.uid() IS NOT NULL AND NOT public.is_org_owner() THEN
+      RAISE EXCEPTION 'apenas um owner pode criar outro owner';
+    END IF;
+    RETURN NEW;
+  END IF;
+
   IF TG_OP = 'UPDATE' THEN
     IF NEW.id IS DISTINCT FROM OLD.id THEN
       RAISE EXCEPTION 'id de profile é imutável';
@@ -58,7 +67,7 @@ REVOKE ALL ON FUNCTION public.protect_owner_profile() FROM PUBLIC, anon, authent
 
 DROP TRIGGER IF EXISTS trigger_profiles_protect_owner ON public.profiles;
 CREATE TRIGGER trigger_profiles_protect_owner
-  BEFORE UPDATE OR DELETE ON public.profiles
+  BEFORE INSERT OR UPDATE OR DELETE ON public.profiles
   FOR EACH ROW EXECUTE FUNCTION public.protect_owner_profile();
 
 COMMIT;

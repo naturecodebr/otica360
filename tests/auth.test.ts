@@ -72,7 +72,7 @@ describe('hasPermission', () => {
 
   it('owner tem todas as ações incluindo admin', async () => {
     const { hasPermission } = await loadAuth();
-    for (const action of ['create', 'edit', 'delete', 'export', 'admin'] as const) {
+    for (const action of ['create', 'edit', 'delete', 'export', 'admin', 'prescriptions'] as const) {
       expect(hasPermission(user('owner'), action)).toBe(true);
     }
   });
@@ -91,9 +91,16 @@ describe('hasPermission', () => {
     expect(hasPermission(user('operator'), 'export')).toBe(false);
   });
 
+  it('receitas: owner, admin e operator veem; viewer não (ver lista abaixo)', async () => {
+    const { hasPermission } = await loadAuth();
+    for (const role of ['owner', 'admin', 'operator'] as const) {
+      expect(hasPermission(user(role), 'prescriptions')).toBe(true);
+    }
+  });
+
   it('visualizador e ausente não têm nenhuma ação', async () => {
     const { hasPermission } = await loadAuth();
-    for (const action of ['create', 'edit', 'delete', 'export', 'admin'] as const) {
+    for (const action of ['create', 'edit', 'delete', 'export', 'admin', 'prescriptions'] as const) {
       expect(hasPermission(user('viewer'), action)).toBe(false);
       expect(hasPermission(null, action)).toBe(false);
     }

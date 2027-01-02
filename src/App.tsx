@@ -22,7 +22,7 @@ import ForgotPasswordPage from './pages/ForgotPassword';
 import ResetPasswordPage from './pages/ResetPassword';
 
 function ProtectedRoutes() {
-  const { user, status, signOut } = useAuth();
+  const { user, status, signOut, can } = useAuth();
 
   if (status === 'loading') {
     return (
@@ -47,7 +47,7 @@ function ProtectedRoutes() {
         <Route path="/mensagens" element={<Messages />} />
         <Route path="/marketing" element={<Marketing />} />
         <Route path="/relatorios" element={<Reports />} />
-        <Route path="/receitas" element={<Prescriptions />} />
+        <Route path="/receitas" element={can('prescriptions') ? <Prescriptions /> : <Navigate to="/" replace />} />
         <Route path="/os" element={<ServiceOrders />} />
         <Route path="/crediario" element={<Crediario />} />
         <Route path="/caixa" element={<Caixa />} />

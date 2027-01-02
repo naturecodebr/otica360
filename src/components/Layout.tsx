@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { LayoutDashboard, Users, Package, ShoppingCart, Target, CalendarCheck, MessageCircle, BarChart3, Megaphone, Menu, X, Eye, LogOut, FileText, Wrench, CreditCard, Wallet } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
+import { useAuth } from '../contexts/AuthContext';
 import { UserProfile } from '../types';
 
 interface NavItem {
@@ -60,6 +61,10 @@ interface LayoutProps {
 export default function Layout({ onLogout, user }: LayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { toast, dataStatus } = useApp();
+  const { can } = useAuth();
+  const groups = can('prescriptions')
+    ? navGroups
+    : navGroups.map(g => ({ ...g, items: g.items.filter(i => i.to !== '/receitas') }));
   const location = useLocation();
 
   const currentItem =
@@ -93,7 +98,7 @@ export default function Layout({ onLogout, user }: LayoutProps) {
         </div>
 
         <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
-          {navGroups.map(group => (
+          {groups.map(group => (
             <div key={group.title}>
               <p className="px-3 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">{group.title}</p>
               <div className="space-y-0.5">
